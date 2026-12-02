@@ -15,7 +15,7 @@ function shiftAll(obj,days){ // move every YYYY-MM-DD date so demo "today" stays
 function load(){
   const raw=lsGet(LS_KEY); let st=null;
   try{st=raw?JSON.parse(raw):null;}catch(e){st=null;}
-  if(!st||st.version!==4){ st=seedData(); }
+  if(!st||st.version!==4){ const old=st; st=seedData(); if(old){ st.feedback=old.feedback||[]; st.decisions=old.decisions||{}; } } // keep stakeholder feedback across prototype versions
   else if(st.anchor!==iso(TODAY)){
     const diff=Math.round((TODAY-new Date(st.anchor+'T00:00:00'))/864e5);
     if(diff) shiftAll(st,diff);
