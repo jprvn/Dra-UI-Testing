@@ -8,6 +8,18 @@ Built 2026-11-10. It is a navigable demo of the CRM Delight Team module for PMB 
 
 Publishing: every push to `main` in `jprvn/Dra-UI-Testing` runs `.github/workflows/pages.yml`. The workflow builds `src/` into one HTML file and redeploys it to the same URL in about a minute. Edit the files in `src/`, never the generated HTML.
 
+## Version 3 (current, 2026-12-02): live PMB Delight portal + Phase 2
+
+This version replicates the **live** PMB Delight portal as of 2 Dec 2026: header, tab bar, Menu, Overview, Ask the book, Pre-offer, Referrals (Referrals / Site visits / Asks / Spotted by PMB), Buyers with the buyer panel, Customers and the customer page, Contacts, and Delight calls / WhatsApp / email. Phase 2 sits inside those screens and is marked **Phase 2** (dashed gold outline; toggle with "Highlight Phase 2"):
+- Buyer panel and customer page: a progressive customer profile with sources (Workhall · ERP · Confirmed · AI suggested). The "With Delight" card adds birthday/anniversary and Spotted-by-PMB items.
+- Spotted by PMB: beyond referral mentions, adds requirements, buying again, and feedback & concerns, including historical conversations.
+- Pre-offer: "Find buyers for this launch" ranks buyers with evidence and invites them into the launch.
+- Overview: a "Your buyers today" row (member) and "The team" section (Delight Head).
+- **Wishes**: the only new screen. Rekha's desk, wish panel, follow-ups to the Delight member, and the Head monitor.
+- Log an ask: adds "Birthday" as a moment. Wish calls log an ask and a referral with source "Wish call".
+
+Source: `src3/` (built by `build.py`). Rollback copies: https://jprvn.github.io/Dra-UI-Testing/v2/ (tag `v2.0`) and /v1/ (tag `v1.0`).
+
 ## Version 2 (2026-12-02): profiling, wishes, AI, launch intelligence
 
 Compared with live PMB on 2 Dec 2026. Each menu item and page header shows ● Live in PMB, ◐ Live and extended here, or ◆ Proposed.
