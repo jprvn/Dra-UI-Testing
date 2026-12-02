@@ -19,7 +19,7 @@ Compared with live PMB on 2 Dec 2026. Each menu item and page header shows ● L
 - **Referral tracking** now uses PMB's live stages, program, relation, consent, last contact / next follow-up and gone-quiet.
 - ERP audit totals (567 referral bookings = 14.6%, 435 multi-booking, 161 cross-project, 42 employers with 5+) appear only as aggregate context.
 
-Rollback: v1 stays online at `/releases/v1/` and is tagged `v1.0`. To restore it, check out `v1.0` and push.
+Rollback: v1 stays online at https://jprvn.github.io/Dra-UI-Testing/v1/ and is tagged `v1.0`. To restore it, check out `v1.0` and push.
 
 Demo additions:
 1. **View as → Rekha.** Open a "Today" wish, log it with notes, fill one optional prompt, and tick "Mentioned someone looking for a home". A referral and a follow-up for the owner are created.
