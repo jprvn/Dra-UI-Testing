@@ -1,6 +1,6 @@
 /* ===== State, persistence, roles, helpers ===== */
 const LS_KEY='pmb_delight_proto', LS_SES='pmb_delight_proto_session', LS_DEV='pmb_delight_proto_dev';
-let S=null, SES={user:'rekha'};
+let S=null, SES={user:'afthab'};
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function shiftAll(obj,days){ // move every YYYY-MM-DD date so demo "today" stays meaningful on later days
@@ -15,7 +15,7 @@ function shiftAll(obj,days){ // move every YYYY-MM-DD date so demo "today" stays
 function load(){
   const raw=lsGet(LS_KEY); let st=null;
   try{st=raw?JSON.parse(raw):null;}catch(e){st=null;}
-  if(!st||st.version!==3){ st=seedData(); }
+  if(!st||st.version!==4){ st=seedData(); }
   else if(st.anchor!==iso(TODAY)){
     const diff=Math.round((TODAY-new Date(st.anchor+'T00:00:00'))/864e5);
     if(diff) shiftAll(st,diff);
@@ -33,7 +33,10 @@ const role=()=>me().role;
 function can(a){
   const r=role();
   const M={
-    edit:['member','backend','head','admin'],
+    edit:['member','wishes','backend','head','admin'],
+    launch:['head','crm','admin'],
+    wishmon:['head','crm','admin'],
+    profile:['member','wishes','backend','head','admin'],
     assignAny:['backend','head','admin'],
     changeOwner:['head','admin'],
     bulk:['head','backend','admin'],
@@ -45,7 +48,7 @@ function can(a){
   };
   return (M[a]||[]).includes(r);
 }
-function layerOf(page){return ({dashboard:['member','backend'].includes(role())?'work':'mon',customers:'work',customer:'work',comms:'work',activities:'work',requests:'work',referrals:'work',team:'mon',reports:'mon',approvals:'apr',settings:'mon',requirements:'proto',feedback:'proto',handover:'proto'})[page]||'work';}
+function layerOf(page){return ({wishes:['head','crm','admin'].includes(role())?'mon':'work',intel:'work',launch:'mon',dashboard:['member','backend'].includes(role())?'work':'mon',customers:'work',customer:'work',comms:'work',activities:'work',requests:'work',referrals:'work',team:'mon',reports:'mon',approvals:'apr',settings:'mon',requirements:'proto',feedback:'proto',handover:'proto'})[page]||'work';}
 const LAYER_LABEL={work:'Working',mon:'Monitoring',apr:'Approvals',proto:'Prototype review'};
 
 /* helpers */
@@ -68,13 +71,14 @@ const nowStr=()=>{const d=new Date();return iso(d)+'T'+String(d.getHours()).padS
 const be=t=>`<span class="be" title="Requires PMB backend work">⚙ ${esc(t)}</span>`;
 const ui=t=>`<span class="ui">▣ ${esc(t||'UI demo')}</span>`;
 function audit(text){S.audit.unshift({at:nowStr(),by:SES.user,text});S.audit=S.audit.slice(0,300);}
-function tagStatus(s){const m={Completed:'',Confirmed:'blue',Planned:'grey','No response':'red',Rescheduled:'amber',Cancelled:'grey',Open:'amber','In progress':'blue','Waiting on internal team':'amber',Escalated:'red',Resolved:'',Closed:'grey',New:'amber','Shared with Sales':'blue',Contacted:'blue','Site visit scheduled':'blue','Site visit done':'purple',Booked:'solid',Dropped:'grey','Not due':'grey',Requested:'amber',Verified:'blue','Head approved':'blue','CSMO approved':'purple',Paid:'',Rejected:'red',Pending:'amber',Approved:'',Waiting:'grey'};return `<span class="tag ${m[s]||'grey'}">${esc(s)}</span>`;}
+function tagStatus(s){const m={Completed:'',Confirmed:'blue',Planned:'grey','No response':'red',Rescheduled:'amber',Cancelled:'grey',Open:'amber','In progress':'blue','Waiting on internal team':'amber',Escalated:'red',Resolved:'',Closed:'grey',New:'amber','Shared with Sales':'blue',Contacted:'blue','Site visit scheduled':'blue','Site visit done':'purple',Booked:'solid',Dropped:'grey','Not due':'grey',Requested:'amber',Verified:'blue','Head approved':'blue','CSMO approved':'purple',Paid:'',Rejected:'red',Pending:'amber',Approved:'',Waiting:'grey',Referred:'amber','Solid lead':'blue','Visit agreed':'blue','Visit done':'purple',Today:'blue',Upcoming:'grey',Missed:'red',Suggested:'amber',Dismissed:'grey'};return `<span class="tag ${m[s]||'grey'}">${esc(s)}</span>`;}
 
 /* scope: what "mine" means for a Delight member */
 function custInScope(c,scope){ if(scope==='all') return true; const u=SES.user; return c.owner===u||(c.cover&&c.cover.member===u&&coverActive(c.cover))||S.acts.some(a=>a.cust===c.id&&a.assignee===u&&a.status!=='Completed'); }
 function coverActive(cv){return cv&&dayDiff(cv.from)<=0&&dayDiff(cv.to)>=0;}
 function actInScope(a,scope){ if(scope==='all') return true; const c=cust(a.cust); return a.assignee===SES.user||(c.owner===SES.user&&a.assignee===SES.user); }
 function defScope(){return ['member'].includes(role())?'mine':'all';}
+function defUserFor(){}
 function effOwner(c){return c.cover&&coverActive(c.cover)?c.cover.member:c.owner;}
 
 /* routing */
@@ -100,12 +104,12 @@ function tableCSV(tbl,name){const rows=[...tbl.querySelectorAll('tr')].map(tr=>[
 
 /* ===== Shell ===== */
 const NAV=[
- {layer:'Working',items:[['dashboard','Dashboard'],['customers','Customer 360'],['activities','Activities'],['comms','Communication'],['requests','Requests & escalations'],['referrals','Referrals']]},
- {layer:'Monitoring',items:[['team','Team monitor'],['reports','Reports']]},
+ {layer:'Working',items:[['dashboard','Dashboard'],['wishes','Customer wishes'],['customers','Customer 360'],['intel','AI insights'],['activities','Activities'],['comms','Communication'],['requests','Requests & escalations'],['referrals','Referrals']]},
+ {layer:'Monitoring',items:[['launch','Launch intelligence'],['team','Team monitor'],['reports','Reports']]},
  {layer:'Approvals',items:[['approvals','Approvals']]},
  {layer:'Prototype review',items:[['requirements','Requirement map'],['feedback','Stakeholder feedback'],['handover','Dev handover'],['settings','Delight settings']]}
 ];
-function navAllowed(p){const r=role(); if(p==='team') return can('team'); if(p==='settings') return r==='admin'; return true;}
+function navAllowed(p){const r=role(); if(p==='launch') return can('launch'); if(r==='wishes'&&['team','approvals','activities','requests'].includes(p)) return false; if(p==='team') return can('team'); if(p==='settings') return r==='admin'; return true;}
 function pendingForMe(){return S.apr.filter(a=>canActOn(a)).length;}
 function myQueue(){
   const scope=defScope();
@@ -120,11 +124,12 @@ function renderShell(){
   document.getElementById('devToggle').checked=document.body.classList.contains('dev');
   document.getElementById('fbCount').textContent=S.feedback.length;
   // side nav
-  const pa=pendingForMe(), q=myQueue();
+  const pa=pendingForMe(), q=role()==='wishes'?[]:myQueue();
   const openReq=S.reqs.filter(r=>!['Resolved','Closed'].includes(r.status)&&(defScope()==='all'||r.assignee===SES.user)).length;
   let h=`<div class="pillset">${['Work','Money','Team & QC','Inboxes'].map(g=>`<button class="pill dis" data-existing="${g}">${g}</button>`).join('')}<button class="pill on">Delight<span class="new">NEW</span></button><button class="pill dis" data-existing="Admin">Admin</button></div>`;
   h+=`<div class="subnav">`;
-  NAV.forEach(g=>{const its=g.items.filter(i=>navAllowed(i[0])); if(!its.length) return; h+=`<div class="lbl">${g.layer}</div>`+its.map(([k,l])=>{let n='';if(k==='approvals'&&pa) n=`<span class="n a">${pa}</span>`; if(k==='activities'&&q.length) n=`<span class="n">${q.length}</span>`; if(k==='requests'&&openReq) n=`<span class="n a">${openReq}</span>`; if(k==='feedback'&&S.feedback.length) n=`<span class="n a">${S.feedback.length}</span>`; const on=ROUTE.page===k||(k==='customers'&&ROUTE.page==='customer'); return `<a class="chip ${on?'on':''}" href="#/${k}">${l}${n}</a>`;}).join('');});
+  NAV.forEach(g=>{const its=g.items.filter(i=>navAllowed(i[0])); if(!its.length) return; h+=`<div class="lbl">${g.layer}</div>`+its.map(([k,l])=>{let n='';if(k==='approvals'&&pa) n=`<span class="n a">${pa}</span>`; if(k==='activities'&&q.length) n=`<span class="n">${q.length}</span>`; if(k==='requests'&&openReq) n=`<span class="n a">${openReq}</span>`; if(k==='feedback'&&S.feedback.length) n=`<span class="n a">${S.feedback.length}</span>`; if(k==='wishes'){const w=wishCounts();if(w.today) n=`<span class="n">${w.today}</span>`;} if(k==='intel'){const ai=S.ai.filter(x=>x.status==='Suggested').length; if(ai) n=`<span class="n a">${ai}</span>`;} const st=PAGE_STATUS[k]; const mk=st?`<i title="${st[0]==='live'?'Live in PMB':st[0]==='ext'?'Live in PMB, extended here':'Proposed'}" style="font-style:normal;font-size:9px;opacity:.75">${st[0]==='live'?'●':st[0]==='ext'?'◐':'◆'}</i>`:''; const on=ROUTE.page===k||(k==='customers'&&ROUTE.page==='customer'); return `<a class="chip ${on?'on':''}" href="#/${k}">${mk}${l}${n}</a>`;}).join('');});
+  if(role()==='wishes'){ h+='</div>'+wishQueueHtml(); const side=document.getElementById('side'); side.innerHTML=h; side.querySelectorAll('[data-existing]').forEach(b=>b.onclick=()=>toast(`“${esc(b.dataset.existing)}” is an existing PMB section — unchanged and not part of this prototype.`)); side.querySelectorAll('[data-wish]').forEach(b=>b.onclick=()=>openWish(b.dataset.wish)); return; }
   h+=`</div><h3>${role()==='member'?'My queue':'Team queue'} <a href="#/activities?range=due">Open →</a></h3><div class="muted small" style="margin:-4px 0 8px">${q.length} due or overdue · oldest first</div>`;
   h+=q.slice(0,8).map(a=>{const c=cust(a.cust),b=booking(a.booking),od=dayDiff(a.date)<0;return `<div class="qitem" data-cust="${c.id}"><div class="row between"><span class="row"><span class="tag ${od?'red':'blue'}">${od?'Overdue':'Today'}</span><span class="tag grey">${esc(atype(a.type).l)}</span></span><span class="tiny muted">${fd(a.date)}</span></div><b>${esc(c.name)}</b><div class="meta">${esc(unitLabel(b))} · ${esc(pname(a.assignee))}</div></div>`;}).join('')||'<div class="muted small">Nothing due. 🎉</div>';
   const side=document.getElementById('side'); side.innerHTML=h;
@@ -133,7 +138,8 @@ function renderShell(){
 }
 function pageHeader(title,sub,actions){
   const L=layerOf(ROUTE.page);
-  return `<div class="ph"><div><span class="eyebrow ${L}">Delight · ${LAYER_LABEL[L]}</span><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="row">${actions||''}<button class="btn sm" data-fb-page>💬 Comment on this page</button></div></div>`;
+  const PS=PAGE_STATUS[ROUTE.page==='customer'?'customers':ROUTE.page];
+  return `<div class="ph"><div><span class="eyebrow ${L}">Delight · ${LAYER_LABEL[L]}</span>${PS?` <span class="eyebrow ${PS[0]==='live'?'work':PS[0]==='ext'?'mon':'proto'}" title="Compared with live PMB on 2 Dec 2026">${PS[0]==='live'?'● Live in PMB':PS[0]==='ext'?'◐ Live in PMB · extended':'◆ Proposed'}${PS[1]?' — '+esc(PS[1]):''}</span>`:''}<h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="row">${actions||''}<button class="btn sm" data-fb-page>💬 Comment on this page</button></div></div>`;
 }
 const PAGES={};
 function render(){
@@ -183,7 +189,7 @@ function raiseApproval(type,cid,details,link){
 }
 
 /* ===== Feedback ===== */
-const PAGE_NAMES={dashboard:'Dashboard',customers:'Customer 360',customer:'Customer 360',activities:'Activities',comms:'Communication',requests:'Requests',referrals:'Referrals',team:'Team monitor',reports:'Reports',approvals:'Approvals',requirements:'Requirement map',feedback:'Stakeholder feedback',handover:'Dev handover',settings:'Delight settings'};
+const PAGE_NAMES={wishes:'Customer wishes',intel:'AI insights',launch:'Launch intelligence',dashboard:'Dashboard',customers:'Customer 360',customer:'Customer 360',activities:'Activities',comms:'Communication',requests:'Requests',referrals:'Referrals',team:'Team monitor',reports:'Reports',approvals:'Approvals',requirements:'Requirement map',feedback:'Stakeholder feedback',handover:'Dev handover',settings:'Delight settings'};
 function openFeedback(pre){
   pre=pre||{}; const pg=pre.page||PAGE_NAMES[ROUTE.page]||'General';
   const reqs=REQS.filter(r=>r.page===pg||pg==='General'||pg==='Requirement map');

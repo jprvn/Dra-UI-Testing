@@ -32,6 +32,7 @@ jobs:
           cp PMB_Delight_Module_Prototype.html _site/index.html
           cp PMB_Delight_Module_Prototype.html _site/PMB_Delight_Module_Prototype.html
           cp robots.txt _site/robots.txt
+          cp -r releases/. _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -21,9 +21,11 @@ PAGES.dashboard=function(el){
   const dn=TODAY.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
   let h='';
   if(r==='backend'){ return backendDesk(el); }
+  if(r==='wishes'){ return PAGES.wishes(el); }
+  const wc=wishCounts();
   const title= mine?`${hi}, ${esc(me().name)}`:(r==='crm'?'Delight — management view':'Delight team console');
   h+=pageHeader(title,dn);
-  h+=`<div class="lede">${mine?'You have':'The team has'} <b>${today.filter(a=>openAct(a)).length}</b> activities today, <b>${overdue.length}</b> overdue, <b>${greet.length}</b> birthday / anniversary wishes and <b>${reqs.length}</b> open customer requests${esc2?` (${esc2} escalated)`:''}.</div>`;
+  h+=`<div class="lede">${mine?'You have':'The team has'} <b>${today.filter(a=>openAct(a)).length}</b> activities today, <b>${overdue.length}</b> overdue, <b>${wc.today}</b> birthday / anniversary wishes and <b>${reqs.length}</b> open customer requests${esc2?` (${esc2} escalated)`:''}.</div>`;
   if(mine) h+=`<div class="note info">Scope: <b>my customers</b> (primary owner, temporary cover or an activity assigned to me). The Delight role in PMB can still open <a href="#/customers?scope=all">every customer</a> — history stays visible to the whole team. ${be('Delight owner/cover fields')}</div>`;
   h+=`<div class="grid g5">`+
     kpi(custs.length,'Assigned customers',mine?'owner or covering':'with a Delight owner',`customers?scope=${scope}`)+
@@ -35,19 +37,21 @@ PAGES.dashboard=function(el){
     kpi(overdue.length+fups.length,'Pending follow-ups',`${overdue.length} overdue activities`,`activities?range=due&scope=${scope}`,overdue.length?'red':'')+
     kpi(reqs.length,'Open requests',`${esc2} escalated`,`requests?scope=${scope}`,reqs.length?'amber':'grey')+
     kpi(`${refs.length}`,'Referrals · 30 days',`${refs.filter(f=>f.status==='Booked').length} booked · ${refs.filter(f=>f.siteVisit&&f.siteVisit.status==='Done').length} site visits`,'referrals')+
-    kpi(eng.length,'Engagement today','birthdays · anniversaries · events',`activities?type=engagement&range=today&scope=${scope}`)+
+    kpi(wc.today+wc.pending,'Wishes today','birthdays · anniversaries (Rekha)','wishes',wc.missed?'amber':'')+
+    kpi(S.ai.filter(a=>a.status==='Suggested'&&(!mine||cust(a.cust).owner===SES.user)).length,'AI insights to review','from calls, WhatsApp, email','intel')+
   `</div>`;
   if(['head','crm','admin'].includes(r)){
     const pend=S.apr.filter(a=>a.chain.some(s=>s.status==='Pending'));
     h+=`<div class="sec-t">The team · the lead's console</div><div class="grid g4">`+
       kpi(pend.length,'Approvals pending',`${pendingForMe()} waiting for you`,'approvals',pendingForMe()?'amber':'grey')+
       kpi(S.reqs.filter(q=>q.level>=2&&!['Resolved','Closed'].includes(q.status)).length,'Escalations L2 / L3','Delight Head · CSMO','requests?level=2',S.reqs.some(q=>q.level>=2&&q.status==='Escalated')?'red':'')+
-      kpi(S.customers.filter(c=>c.cover&&coverActive(c.cover)).length,'Customers under cover','temporary reassignment','team')+
+      kpi(S.wishes.filter(w=>w.done).length+'/'+S.wishes.filter(w=>dayDiff(w.date)<=0).length,'Wishes completed','Rekha · head monitor','wishes?tab=monitor',wc.missed?'amber':'')+
+      kpi(LAUNCHES.length,'Launch intelligence','rank buyers for a new launch','launch')+
       kpi(acts.filter(a=>openAct(a)&&dayDiff(a.date)<-atype(a.type).sla).length,'SLA breaches','activities past SLA','activities?range=breach&scope=all',acts.some(a=>openAct(a)&&dayDiff(a.date)<-atype(a.type).sla)?'red':'')+
     `</div>`;
     h+=`<div class="sec-t">Member-wise today</div>`+memberTable();
   }
-  h+=`<div class="grid g2" style="margin-top:18px"><div class="card"><h3>Today's schedule</h3>${actMiniList(today.filter(a=>!isEng(a)),true)}</div><div class="card"><h3>Engagement today</h3>${actMiniList(eng,true)||''}<div class="muted small" style="margin-top:8px">Greetings use Gallabox templates <span class="mono">birthday_wish</span> / <span class="mono">anniversary_wish</span>. ${be('Gallabox template send')}</div></div></div>`;
+  h+=`<div class="grid g2" style="margin-top:18px"><div class="card"><h3>Today's schedule</h3>${actMiniList(today.filter(a=>!isEng(a)),true)}</div><div class="card"><h3>Engagement today</h3>${actMiniList(eng,true)||''}<div class="muted small" style="margin-top:8px">Birthday and anniversary wishes are handled by Rekha on the <a href="#/wishes">Customer wishes</a> desk; opportunities she finds come back to the owner as follow-ups.</div></div></div>`;
   h+=`<div class="card" style="margin-top:14px"><h3>Next 7 days</h3>${actMiniList(acts.filter(a=>openAct(a)&&within(a,1,7)).sort((a,b)=>a.date.localeCompare(b.date)),false)}</div>`;
   el.innerHTML=h; wireMini(el);
 };
@@ -78,8 +82,8 @@ function backendDesk(el){
   const gaps=S.customers.filter(c=>!c.anniversary||c.phones.length<2);
   let h=pageHeader('Delight backend desk',TODAY.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+' · queues that keep the members free for customers');
   h+=`<div class="note">“Delight Backend” is a <b>new role</b>. The duties below are a proposal — Delight Head to confirm. ${be('new role + queues')}</div>`;
-  h+=`<div class="grid g3">`+kpi(toConfirm.length,'Appointments to confirm','planned in next 3 days','activities?status=Planned&range=next3&scope=all',toConfirm.length?'amber':'')+kpi(greet.length,'Greetings to send','birthdays & anniversaries today','activities?type=engagement&range=today&scope=all')+kpi(regCk.length,'Registration checklists','documents still pending','activities?type=registration&scope=all',regCk.length?'amber':'')+kpi(verify.length,'Referral payouts to verify','eligibility check','approvals',verify.length?'amber':'grey')+kpi(toPay.length,'Payouts to mark paid','CSMO approved → Accounts','referrals?tab=register&pay=CSMO approved',toPay.length?'red':'grey')+kpi(gaps.length,'Data gaps','no anniversary / single number','customers?gap=1&scope=all','grey')+`</div>`;
-  h+=`<div class="grid g2" style="margin-top:18px"><div class="card"><h3>Greetings queue — today</h3>${actMiniList(greet,true)}<div class="row" style="margin-top:10px"><button class="btn pri sm" id="bulkWish" ${greet.length?'':'disabled'}>Send all ${greet.length} via template</button>${be('Gallabox bulk template')}</div></div>
+  h+=`<div class="grid g3">`+kpi(toConfirm.length,'Appointments to confirm','planned in next 3 days','activities?status=Planned&range=next3&scope=all',toConfirm.length?'amber':'')+kpi(wishCounts().today,'Wishes today','handled by Rekha','wishes')+kpi(regCk.length,'Registration checklists','documents still pending','activities?type=registration&scope=all',regCk.length?'amber':'')+kpi(verify.length,'Referral payouts to verify','eligibility check','approvals',verify.length?'amber':'grey')+kpi(toPay.length,'Payouts to mark paid','CSMO approved → Accounts','referrals?tab=register&pay=CSMO approved',toPay.length?'red':'grey')+kpi(gaps.length,'Data gaps','no anniversary / single number','customers?gap=1&scope=all','grey')+`</div>`;
+  h+=`<div class="grid g2" style="margin-top:18px"><div class="card"><h3>Data gaps for wishes &amp; profiling</h3><div class="small">${S.customers.filter(c=>!c.anniversary).length} customers without an anniversary date · ${S.customers.filter(c=>!pfVal(c,'workLocation')).length} without work location · ${S.ai.filter(a=>a.status==='Suggested').length} AI suggestions waiting</div><div class="row" style="margin-top:10px"><a class="btn sm" href="#/intel">Review AI insights</a><a class="btn sm" href="#/wishes">Wishes desk</a></div></div>
   <div class="card"><h3>Appointments to confirm</h3>${actMiniList(toConfirm,true)}</div></div>`;
   h+=`<div class="card" style="margin-top:14px"><h3>Registration document checklists</h3><div class="tbl-wrap"><table><tr><th>Date</th><th>Customer · unit</th><th>Member</th><th>Pending documents</th></tr>${regCk.map(a=>{const c=cust(a.cust);return `<tr class="click" data-upd2="${a.id}"><td>${fd(a.date)}</td><td><b>${esc(c.name)}</b><div class="sub">${esc(unitLabel(booking(a.booking)))}</div></td><td>${esc(pname(a.assignee))}</td><td>${Object.entries(a.checklist).filter(([k,v])=>!v).map(([k])=>`<span class="tag amber">${esc(k)}</span>`).join(' ')}</td></tr>`;}).join('')}</table></div></div>`;
   el.innerHTML=h; wireMini(el);
@@ -129,10 +133,12 @@ function c360(c){
     <div class="small">${c.phones.map(p=>`<div>${esc(p.num)} <span class="muted">· ${esc(p.label)}</span></div>`).join('')}</div><div class="small muted">${c.emails.map(esc).join(', ')} · ${esc(c.city)}</div>${c.coApplicant?`<div class="small">Co-applicant: ${esc(c.coApplicant)}</div>`:''}<button class="btn sm" style="margin-top:6px" data-addnum>+ Add number / email</button></div></div>
     <div class="row"><button class="btn sm" data-dial>📞 Call</button><button class="btn sm" data-wa>WhatsApp ${cnt('wa')}</button><button class="btn sm" data-tl="email">Email ${cnt('email')}</button><button class="btn sm warn" data-newreq>Request</button></div></div>
     <div class="row small muted" style="margin-top:8px"><span>Calls ${cnt('call')}</span>·<span>WhatsApp ${cnt('wa')}</span>·<span>Email ${cnt('email')}</span>·<span>Requests ${reqs.length}</span>·<span>Referrals given ${refs.length}</span></div></div>`;
+  const _pc=profileCards(c);
   h+=`<div class="cheat" style="margin-top:14px"><div class="k">✦ CHEAT SHEET</div><p>${esc(c.name)} — ${esc(unitLabel(b))} · ${esc(stageName)} · Delight: ${esc(pname(effOwner(c)))}${cv?' (covering for '+esc(pname(c.owner))+')':''} · RM: ${esc(b.rm)}${nextA?` · next: ${esc(atype(nextA.type).l)} ${fd(nextA.date)}`:''}${reqs.some(r=>!['Resolved','Closed'].includes(r.status))?' · has open requests':''}. ${esc(c.prefs)}.</p></div>`;
   h+=`<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Delight ownership ${be('owner + cover fields')}</h3><div class="own"><dl class="kv"><dt>Primary owner</dt><dd><b>${esc(pname(c.owner))}</b></dd><dt>Temporary cover</dt><dd>${c.cover?`${esc(pname(c.cover.member))} · ${fd(c.cover.from)} → ${fd(c.cover.to)} ${cv?'<span class="tag amber">active</span>':'<span class="tag grey">'+(dayDiff(c.cover.to)<0?'expired':'scheduled')+'</span>'}<div class="sub muted small">${esc(c.cover.reason)}</div>`:'—'}</dd><dt>Relationship Manager</dt><dd>${esc(b.rm)} <span class="tag grey" title="RM ownership logic unchanged">from Workhall · read-only</span></dd><dt>This booking's activities</dt><dd>${[...new Set(acts.filter(a=>a.booking===b.id).map(a=>a.assignee))].map(pname).map(esc).join(', ')||'—'}</dd></dl></div>
     <div class="row" style="margin-top:10px">${can('changeOwner')?'<button class="btn sm" data-own>Change owner</button><button class="btn sm" data-cover>Set temporary cover</button>':(can('edit')?'<button class="btn sm" data-own>Request owner change</button><button class="btn sm" data-cover>Request temporary cover</button>':'')}</div></div>
     <div class="card"><h3>Engagement profile ${ui('fields to confirm')}</h3><dl class="kv"><dt>Birthday</dt><dd>${esc(fmtMD(c.dob))}</dd><dt>Anniversary</dt><dd>${c.anniversary?esc(fmtMD(c.anniversary)):'<span class="tag amber">missing</span>'}</dd><dt>Language</dt><dd>${esc(c.language)}</dd><dt>Preference</dt><dd>${esc(c.prefs)}</dd><dt>NRI</dt><dd>${c.nri?'Yes — '+esc(c.city):'No'}</dd></dl><div class="muted small" style="margin-top:6px">Source of DOB / anniversary to be confirmed (ERP booking form?). ${be('field mapping')}</div></div></div>`;
+  h+=_pc;
   // bookings
   h+=`<div class="card" style="margin-top:14px">${c.bookings.length>1?`<div class="tabs">${c.bookings.map(x=>`<button data-bk="${x.id}" class="${x.id===b.id?'on':''}">${esc(x.project)} · ${esc(x.unit)}</button>`).join('')}</div>`:''}
     <div class="row between"><h3 style="margin:0">${esc(b.project)}${b.tower!=='—'?' · '+esc(b.tower):''} <span class="muted small" style="font-family:var(--sans)">Unit ${esc(b.unit)} · ${esc(b.cfg)}</span></h3><span class="mono muted">${esc(b.id)}</span></div>
@@ -161,6 +167,7 @@ function tlItem(x){
 }
 function wire360(el,c){
   el.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>setQ('ch',b.dataset.tl));
+  wireAI(el); const pe=el.querySelector('[data-pfedit]'); if(pe) pe.onclick=()=>openProfile(c);
   el.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>setQ('b',b.dataset.bk));
   el.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>openMsg(S.comms.find(m=>m.id===b.dataset.msg)));
   el.querySelectorAll('[data-upd]').forEach(b=>b.onclick=()=>openUpdate(S.acts.find(a=>a.id===b.dataset.upd)));

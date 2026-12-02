@@ -8,6 +8,25 @@ Built 2026-11-10. It is a navigable demo of the CRM Delight Team module for PMB 
 
 Publishing: every push to `main` in `jprvn/Dra-UI-Testing` runs `.github/workflows/pages.yml`. The workflow builds `src/` into one HTML file and redeploys it to the same URL in about a minute. Edit the files in `src/`, never the generated HTML.
 
+## Version 2 (2026-12-02): profiling, wishes, AI, launch intelligence
+
+Compared with live PMB on 2 Dec 2026. Each menu item and page header shows ● Live in PMB, ◐ Live and extended here, or ◆ Proposed.
+
+- **Customer profile** on Customer 360. Workhall and ERP data are reused (occupation, company, designation, residence, grade, lead source, historical bookings). Fields can be captured at any touchpoint and carry source badges: Workhall · ERP · Confirmed · AI suggested.
+- **Customer wishes** (new role, Rekha). Today / Upcoming / Pending / Missed / Completed, with a wish panel (context, call / WhatsApp, notes, optional light-touch prompts, opportunity hand-off with follow-up to the Delight member). The Delight Head monitor shows completion, on-time rate, interactions, profile enrichment and opportunities.
+- **AI insights.** Suggestions from MCube calls / CallQC, Gallabox and Outlook, including historical communications, each with source reference, date, quote and confidence, plus Confirm or Dismiss. Confirming updates the profile, starts a referral, or raises a request for a concern. This extends the live "Spotted by PMB".
+- **Launch intelligence** (Delight Head, CSMO, Admin). Pick a fictional launch, generate a ranked list (project fit, repeat, referral, corporate, evidence, next action) that respects 📵 preferences and open service concerns, export it, or assign outreach.
+- **Referral tracking** now uses PMB's live stages, program, relation, consent, last contact / next follow-up and gone-quiet.
+- ERP audit totals (567 referral bookings = 14.6%, 435 multi-booking, 161 cross-project, 42 employers with 5+) appear only as aggregate context.
+
+Rollback: v1 stays online at `/releases/v1/` and is tagged `v1.0`. To restore it, check out `v1.0` and push.
+
+Demo additions:
+1. **View as → Rekha.** Open a "Today" wish, log it with notes, fill one optional prompt, and tick "Mentioned someone looking for a home". A referral and a follow-up for the owner are created.
+2. **View as → Delight Head.** Open Customer wishes → Head monitor.
+3. **Customer 360 → Revathi Chandrasekar.** Review the profile with source badges and confirm an AI suggestion.
+4. **Launch intelligence → DRA Aurelia → Generate.** Read the evidence column. Customers with open service concerns show **hold**.
+
 ## Open it locally
 
 
